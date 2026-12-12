@@ -290,7 +290,7 @@ Add a license of your choice (for example MIT) in a `LICENSE` file.
 
 ## 👤 Author
 
-**Your Name**: [LinkedIn](https://linkedin.com/in/your-profile) · [GitHub](https://github.com/your-username)
+**Lakshya Dubey**: [LinkedIn](https://www.linkedin.com/in/lakshya-dubey-6a30a428b/) · [GitHub](lakshyadu)
 
 ---
 
