@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:16-alpine
+    container_name: shop-manager-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-shop_manager}
+      POSTGRES_USER: ${POSTGRES_USER:-shop_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_secure_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shop_user} -d ${POSTGRES_DB:-shop_manager}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - shop-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: shop-manager-backend
+    environment:
+      # Database
+      DATABASE_URL: postgresql://${POSTGRES_USER:-shop_user}:${POSTGRES_PASSWORD:-changeme_secure_password}@db:5432/${POSTGRES_DB:-shop_manager}
+      # For backward compatibility with SQLite fallback
+      SHOP_DB_PATH: /data/shop_manager.db
+      # AI
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash,gemini-3.6-flash,gemini-2.5-flash}
+      # CORS - configure for production
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081,http://localhost:3000}
+      # Python
+      PYTHONUNBUFFERED: 1
+    volumes:
+      - backend_data:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/ai/status')"]
+      interval: 30s
+      timeout: 10s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - shop-network
+
+  # Frontend (Web)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: shop-manager-frontend
+    environment:
+      EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - shop-network
+
+  # Optional: Redis for caching/sessions (future use)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: shop-manager-redis
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis_data:/data
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   networks:
+  #     - shop-network
+
+volumes:
+  postgres_data:
+    driver: local
+  backend_data:
+    driver: local
+  # redis_data:
+  #   driver: local
+
+networks:
+  shop-network:
+    driver: bridge

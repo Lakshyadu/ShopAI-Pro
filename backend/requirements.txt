@@ -4,3 +4,9 @@ pydantic==2.10.4
 google-genai>=1.0.0
 python-dotenv==1.0.1
 python-multipart==0.0.20
+# Database
+sqlalchemy==2.0.36
+asyncpg==0.29.0
+alembic==1.13.2
+# For SQLite fallback
+aiosqlite==0.20.0
