@@ -284,9 +284,6 @@ This is a work in progress. Current limitations:
 
 Issues and pull requests are welcome. Fork the repo, create a feature branch, and open a PR.
 
-## 📄 License
-
-Add a license of your choice (for example MIT) in a `LICENSE` file.
 
 ## 👤 Author
 
